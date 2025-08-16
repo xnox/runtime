@@ -163,6 +163,7 @@ static const Entry s_cryptoNative[] =
     DllImportEntry(CryptoNative_EvpMacFetch)
     DllImportEntry(CryptoNative_EvpMacFree)
     DllImportEntry(CryptoNative_EvpMacInit)
+    DllImportEntry(CryptoNative_EvpMacGetMacSize)
     DllImportEntry(CryptoNative_EvpMacUpdate)
     DllImportEntry(CryptoNative_EvpMacFinal)
     DllImportEntry(CryptoNative_EvpMacOneShot)

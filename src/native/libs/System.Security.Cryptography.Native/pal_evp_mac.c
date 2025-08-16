@@ -102,7 +102,9 @@ int32_t CryptoNative_EvpMacInit(EVP_MAC_CTX* ctx,
                                 int32_t keyLength,
                                 uint8_t* customizationString,
                                 int32_t customizationStringLength,
-                                int32_t xof)
+                                int32_t xof,
+                                uint8_t* digestString,
+                                int32_t digestStringLength)
 {
     if (ctx == NULL ||
         (key == NULL && keyLength > 0) || keyLength < 0 ||
@@ -121,7 +123,7 @@ int32_t CryptoNative_EvpMacInit(EVP_MAC_CTX* ctx,
 
         size_t keyLengthT = Int32ToSizeT(keyLength);
 
-        OSSL_PARAM params[4] = {{0}};
+        OSSL_PARAM params[5] = {{0}};
         int i = 0;
         params[i++] = OSSL_PARAM_construct_octet_string(OSSL_MAC_PARAM_KEY, (void*) key, keyLengthT);
         params[i++] = OSSL_PARAM_construct_int32(OSSL_MAC_PARAM_XOF, &xof);
@@ -130,6 +132,11 @@ int32_t CryptoNative_EvpMacInit(EVP_MAC_CTX* ctx,
         {
             size_t customizationStringLengthT = Int32ToSizeT(customizationStringLength);
             params[i++] = OSSL_PARAM_construct_octet_string(OSSL_MAC_PARAM_CUSTOM, (void*) customizationString, customizationStringLengthT);
+        }
+        if (digestString && digestStringLength > 0)
+        {
+            size_t digestStringLengthT = Int32ToSizeT(digestStringLength);
+            params[i++] = OSSL_PARAM_construct_octet_string(OSSL_MAC_PARAM_DIGEST, (void*) digestString, digestStringLengthT);
         }
 
         params[i] = OSSL_PARAM_construct_end();
@@ -148,6 +155,28 @@ int32_t CryptoNative_EvpMacInit(EVP_MAC_CTX* ctx,
     (void)customizationString;
     (void)customizationStringLength;
     (void)xof;
+    (void)digestString;
+    (void)digestStringLength;
+#endif
+
+    assert(0 && "Inconsistent EVP_MAC API availability.");
+    return -2;
+}
+
+int32_t CryptoNative_EvpMacGetMacSize(EVP_MAC_CTX* ctx)
+{
+    if (ctx == NULL)
+    {
+        return -1;
+    }
+
+#ifdef NEED_OPENSSL_3_0
+    if (API_EXISTS(EVP_MAC_CTX_get_mac_size))
+    {
+      return EVP_MAC_CTX_get_mac_size(ctx);
+    }
+#else
+    (void)ctx;
 #endif
 
     assert(0 && "Inconsistent EVP_MAC API availability.");

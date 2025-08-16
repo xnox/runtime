@@ -26,7 +26,13 @@ internal static partial class Interop
             int keyLength,
             ReadOnlySpan<byte> customizationString,
             int customizationStringLength,
-            [MarshalAs(UnmanagedType.Bool)] bool xof);
+            [MarshalAs(UnmanagedType.Bool)] bool xof,
+            ReadOnlySpan<byte> digestString,
+            int digestStringLength);
+
+        [LibraryImport(Libraries.CryptoNative, EntryPoint = "CryptoNative_EvpMacGetMacSize")]
+        private static partial int CryptoNative_EvpMacGetMacSize(
+            SafeEvpMacCtxHandle ctx);
 
         [LibraryImport(Libraries.CryptoNative, EntryPoint = "CryptoNative_EvpMacUpdate")]
         private static partial int CryptoNative_EvpMacUpdate(SafeEvpMacCtxHandle ctx, ReadOnlySpan<byte> data, int dataLength);
@@ -126,9 +132,10 @@ internal static partial class Interop
             SafeEvpMacCtxHandle ctx,
             ReadOnlySpan<byte> key,
             ReadOnlySpan<byte> customizationString,
-            bool xof)
+            bool xof,
+            ReadOnlySpan<byte> digestString)
         {
-            int ret = CryptoNative_EvpMacInit(ctx, key, key.Length, customizationString, customizationString.Length, xof);
+            int ret = CryptoNative_EvpMacInit(ctx, key, key.Length, customizationString, customizationString.Length, xof, digestString, digestString.Length);
             const int Success = 1;
 
             if (ret != Success)
@@ -136,6 +143,18 @@ internal static partial class Interop
                 Debug.Assert(ret == 0);
                 throw CreateOpenSslCryptographicException();
             }
+        }
+
+        internal static int EvpMacGetMacSize(SafeEvpMacCtxHandle ctx)
+        {
+            int ret = CryptoNative_EvpMacGetMacSize(ctx);
+
+            if (ret <= 0)
+            {
+                throw CreateOpenSslCryptographicException();
+            }
+
+            return ret;
         }
 
         internal static void EvpMacUpdate(SafeEvpMacCtxHandle ctx, ReadOnlySpan<byte> data)

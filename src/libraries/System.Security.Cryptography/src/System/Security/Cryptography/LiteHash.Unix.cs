@@ -17,8 +17,7 @@ namespace System.Security.Cryptography
 
         internal static LiteHmac CreateHmac(string hashAlgorithmId, ReadOnlySpan<byte> key)
         {
-            IntPtr algorithm = Interop.Crypto.HashAlgorithmToEvp(hashAlgorithmId);
-            return new LiteHmac(algorithm, key);
+            return new LiteHmac(hashAlgorithmId, key);
         }
 
         internal static LiteXof CreateXof(string hashAlgorithmId)
@@ -204,27 +203,28 @@ namespace System.Security.Cryptography
 
     internal readonly struct LiteHmac : ILiteHash
     {
-        private readonly SafeHmacCtxHandle _ctx;
+        private readonly SafeEvpMacCtxHandle _ctx;
         private readonly int _hashSizeInBytes;
 
         public int HashSizeInBytes => _hashSizeInBytes;
 
-        internal LiteHmac(IntPtr algorithm, ReadOnlySpan<byte> key)
+        internal LiteHmac(string hashAlgorithmId, ReadOnlySpan<byte> key)
         {
-            Debug.Assert(algorithm != IntPtr.Zero);
-            _hashSizeInBytes = Interop.Crypto.EvpMdSize(algorithm);
+            Debug.Assert(!digestString.IsEmpty());
 
+            _ctx = Interop.Crypto.EvpMacCtxNew(Interop.Crypto.EvpMacAlgs.Hmac);
+            Interop.Crypto.EvpMacInit(_ctx, key, null, false, Encoding.ASCII.GetBytes(hashAlgorithmId));
+            Interop.Crypto.CheckValidOpenSslHandle(_ctx);
+
+            _hashSizeInBytes = Interop.Crypto.EvpMacGetMacSize(_ctx);
             if (_hashSizeInBytes <= 0 || _hashSizeInBytes > Interop.Crypto.EVP_MAX_MD_SIZE)
             {
-                Debug.Fail($"Unexpected hash '{_hashSizeInBytes}' size from {nameof(Interop.Crypto.EvpMdSize)}.");
+                Debug.Fail($"Unexpected hash '{_hashSizeInBytes}' size from {nameof(Interop.Crypto.EvpMacGetMacSize)}.");
                 throw new CryptographicException();
             }
-
-            _ctx = Interop.Crypto.HmacCreate(ref MemoryMarshal.GetReference(key), key.Length, algorithm);
-            Interop.Crypto.CheckValidOpenSslHandle(_ctx);
         }
 
-        private LiteHmac(SafeHmacCtxHandle ctx, int hashSizeInBytes)
+        private LiteHmac(SafeEvpMacCtxHandle ctx, int hashSizeInBytes)
         {
             _ctx = ctx;
             _hashSizeInBytes = hashSizeInBytes;
@@ -237,55 +237,30 @@ namespace System.Security.Cryptography
                 return;
             }
 
-            Check(Interop.Crypto.HmacUpdate(_ctx, data, data.Length));
+            Interop.Crypto.EvpMacUpdate(_ctx, data);
         }
 
         public int Current(Span<byte> destination)
         {
-            Debug.Assert(destination.Length >= _hashSizeInBytes);
-
-            int length = destination.Length;
-            Check(Interop.Crypto.HmacCurrent(_ctx, ref MemoryMarshal.GetReference(destination), ref length));
-            Debug.Assert(length == _hashSizeInBytes);
-            return _hashSizeInBytes;
+            Interop.Crypto.EvpMacCurrent(_ctx, destination);
+            return destination.Length;
         }
 
         public int Finalize(Span<byte> destination)
         {
-            Debug.Assert(destination.Length >= _hashSizeInBytes);
-
-            int length = destination.Length;
-            Check(Interop.Crypto.HmacFinal(_ctx, ref MemoryMarshal.GetReference(destination), ref length));
-            Debug.Assert(length == _hashSizeInBytes);
-            return _hashSizeInBytes;
+            Interop.Crypto.EvpMacFinal(_ctx, destination);
+            return destination.Length;
         }
 
-        public void Reset()
-        {
-            Check(Interop.Crypto.HmacReset(_ctx));
-        }
+        public void Reset() => Interop.Crypto.EvpMacReset(_ctx);
 
         public LiteHmac Clone()
         {
-            SafeHmacCtxHandle clone = Interop.Crypto.HmacCopy(_ctx);
+            SafeEvpMacCtxHandle clone = Interop.Crypto.EvpMacCtxDup(_ctx);
             Interop.Crypto.CheckValidOpenSslHandle(clone);
             return new LiteHmac(clone, _hashSizeInBytes);
         }
 
-        public void Dispose()
-        {
-            _ctx.Dispose();
-        }
-
-        private static void Check(int result)
-        {
-            const int Success = 1;
-
-            if (result != Success)
-            {
-                Debug.Assert(result == 0);
-                throw Interop.Crypto.CreateOpenSslCryptographicException();
-            }
-        }
+        public void Dispose() => _ctx.Dispose();
     }
 }

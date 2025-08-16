@@ -14,6 +14,7 @@ internal static partial class Interop
         {
             internal static SafeEvpMacHandle? Kmac128 { get; }
             internal static SafeEvpMacHandle? Kmac256 { get; }
+            internal static SafeEvpMacHandle? Hmac { get; }
 
             static EvpMacAlgs()
             {
@@ -24,6 +25,7 @@ internal static partial class Interop
                 // initializer is run.
                 Kmac128 = EvpMacFetch(HashAlgorithmNames.KMAC128);
                 Kmac256 = EvpMacFetch(HashAlgorithmNames.KMAC256);
+                Hmac = EvpMacFetch("HMAC");
             }
 
             [LibraryImport(Libraries.CryptoNative, EntryPoint = "CryptoNative_EvpMacFetch", StringMarshalling = StringMarshalling.Utf8)]

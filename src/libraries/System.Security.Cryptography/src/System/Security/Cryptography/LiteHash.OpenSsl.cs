@@ -39,7 +39,7 @@ namespace System.Security.Cryptography
         {
             Debug.Assert(!algorithm.IsInvalid);
             _ctx = Interop.Crypto.EvpMacCtxNew(algorithm);
-            Interop.Crypto.EvpMacInit(_ctx, key, customizationString, xof);
+            Interop.Crypto.EvpMacInit(_ctx, key, customizationString, xof, null);
         }
 
         private LiteKmac(SafeEvpMacCtxHandle ctx)

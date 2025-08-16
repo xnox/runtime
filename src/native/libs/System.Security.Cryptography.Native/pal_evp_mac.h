@@ -75,7 +75,11 @@ PALEXPORT int32_t CryptoNative_EvpMacInit(EVP_MAC_CTX* ctx,
                                           int32_t keyLength,
                                           uint8_t* customizationString,
                                           int32_t customizationStringLength,
-                                          int32_t xof);
+                                          int32_t xof,
+                                          uint8_t* digestString,
+                                          int32_t digestStringLength);
+
+PALEXPORT int32_t CryptoNative_EvpMacGetMacSize(EVP_MAC_CTX* ctx);
 
 /*
 Appends data to an EVP_MAC_CTX using EVP_MAC_update.
